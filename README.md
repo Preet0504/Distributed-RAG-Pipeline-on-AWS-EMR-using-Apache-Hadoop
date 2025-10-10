@@ -21,7 +21,7 @@ This project implements a **Distributed Retrieval Augmented Generation (RAG) pip
 ## Architecture
 
 ### System Components
-```
+```mermaid
 graph TD
     %% Define Styles
     classDef component fill:#E0F2F7,stroke:#29B6F6,stroke-width:2px,color:#263238,font-weight:bold;
@@ -65,80 +65,21 @@ graph TD
 ### Project Structure
 
 ```
-UIC-CS441-Homework1/
-├── src/
-│   ├── main/
-│   │   ├── scala/
-│   │   │   ├── edu/uic/cs441/homework1/
-│   │   │   │   ├── Main.scala                   # Main pipeline orchestrator
-│   │   │   │   ├── TestPdfReader.scala          # PDF reader test utility
-│   │   │   │   ├── TestChunker.scala            # Chunking test utility
-│   │   │   │   ├── TestOllama.scala             # Ollama API test utility
-│   │   │   │   ├── OutputGenerator.scala        # Output file generator
-│   │   │   │   ├── config/
-│   │   │   │   │   └── Config.scala             # Configuration loader
-│   │   │   │   ├── pdf/
-│   │   │   │   │   └── PdfReader.scala          # PDF text extraction
-│   │   │   │   ├── chunking/
-│   │   │   │   │   └── TextChunker.scala        # Text chunking logic
-│   │   │   │   ├── ollama/
-│   │   │   │   │   └── OllamaClient.scala       # Ollama API client
-│   │   │   │   ├── lucene/
-│   │   │   │   │   └── LuceneIndexer.scala      # Lucene index builder
-│   │   │   │   ├── mapreduce/
-│   │   │   │   │   ├── DocumentMapper.scala     # Local MapReduce mapper
-│   │   │   │   │   └── IndexReducer.scala       # Local MapReduce reducer
-│   │   │   │   ├── models/
-│   │   │   │   │   └── Document.scala           # Data models
-│   │   │   │   └── hadoop/                      # Hadoop MapReduce
-│   │   │   │       ├── RagJob.scala             # Job driver (main entry)
-│   │   │   │       ├── RagMapper.scala          # Hadoop Mapper
-│   │   │   │       ├── RagReducer.scala         # Hadoop Reducer
-│   │   │   │       └── PdfListGenerator.scala   # Input file generator
-│   │   │   └── SetupVerification.scala          # Environment verification
-│   │   └── resources/
-│   │       ├── application.conf                  # Application configuration
-│   │       └── logback.xml                       # Logging configuration
-│   └── test/
-│       └── scala/
-│           └── edu/uic/cs441/homework1/
-│               ├── PdfReaderSpec.scala           # PDF reader unit tests
-│               └── TextChunkerSpec.scala         # Chunking unit tests
-├── project/
-│   ├── build.properties                          # SBT version (1.11.6)
-│   └── plugins.sbt                               # sbt-assembly plugin
-├── MSRCorpus/                                    # PDF dataset (608 files)
-│   ├── 1083142.1083143.pdf
-│   ├── 1083142.1083144.pdf
-│   └── ...
-├── logs/                                         # Application logs
-│   └── homework1.log
-├── lucene-index/                                 # Generated Lucene indices
-│   ├── shard-0/
-│   ├── shard-1/
-│   └── ...
-├── output/                                      # EMR job output (local copy)
-│   ├── part-r-00000                             # Shard 0 results
-│   ├── part-r-00001                             # Shard 1 results
-│   ├── ...
-│   └── _SUCCESS                                 # Success marker
-├── step-logs/                                    # EMR step logs
-│   ├── controller.gz                            # Job controller log
-│   ├── stdout.gz                                # Standard output
-│   └── syslog.gz                                # System log
-├── target/                                       # Build artifacts (gitignored)
-│   └── scala-3.7.3/
-│       └── Homework1-RAG.jar                    # Fat JAR (~52 MB)
-├── build.sbt                                     # SBT build definition
-├── README.md                                     # This file
-├── .gitignore                                    # Git ignore rules
-├── Homework1.md                                  # Assignment specification
-├── pdf-list.txt                                  # Local PDF paths
-├── pdf-list-s3.txt                              # S3 PDF paths
-├── step.json                                     # EMR step configuration
-├── embeddings.yaml                               # Embeddings output
-├── statistics.yaml                               # Processing statistics
-└── vocabulary.csv                                # Vocabulary analysis
+src
+│   └───main
+│       ├───resources
+│       └───scala
+│           └───io
+│               └───uic
+│                   └───msr
+│                       ├───chat
+│                       ├───chunk
+│                       ├───cli
+│                       ├───embed
+│                       ├───lucene
+│                       ├───mr
+│                       ├───pipeline
+│                       └───stats
 ```
 
 ### Run Pipeline
@@ -149,7 +90,7 @@ UIC-CS441-Homework1/
 
 ---
 
-```
+```mermaid
 graph TD
     %% Define Styles
     classDef input output fill:#DCEDC8,stroke:#8BC34A,stroke-width:2px,color:#263238,font-weight:bold;
