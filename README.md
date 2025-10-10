@@ -7,7 +7,7 @@
 **Semester:** Fall 2025  
 **University:** University of Illinois at Chicago
 
-**GitHub Repository:**  https://github.com/Preet0504/Preet_Homework_1
+**GitHub Repository:**  https://github.com/Preet0504/Preet_Homework_1  
 **Video link:** https://drive.google.com/drive/folders/1AAI1Mgv9biY2D5rULFKVEWxGKc--5muM?usp=sharing
 
 ---
