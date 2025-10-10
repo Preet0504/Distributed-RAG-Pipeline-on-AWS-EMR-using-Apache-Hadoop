@@ -21,45 +21,68 @@ This project implements a **Distributed Retrieval Augmented Generation (RAG) pip
 ## Architecture
 
 ### System Components
-```mermaid
-graph TD
-    %% Define Styles
-    classDef component fill:#E0F2F7,stroke:#29B6F6,stroke-width:2px,color:#263238,font-weight:bold;
-    classDef process fill:#FFFDE7,stroke:#FFD54F,stroke-width:2px,color:#263238;
-    classDef input output fill:#DCEDC8,stroke:#8BC34A,stroke-width:2px,color:#263238;
-    classDef dataflow stroke:#607D8B,stroke-width:1.5px,fill:none;
-    classDef stage fill:#F5F5F5,stroke:#9E9E9E,stroke-width:1px,color:#263238;
-    classDef mapreduce_sub fill:#BBDEFB,stroke:#42A5F5,stroke-width:1px,color:#263238;
+```
+╔════════════════════════════════════════════════════════╗
+║                      MSR Corpus                        ║
+║                    (Academic PDFs)                     ║
+╚════════════════════════════════════════════════════════╝
+                           │
+                           ▼
+╔════════════════════════════════════════════════════════╗
+║                 PDF Text Extraction                    ║
+║                 ────────────────                       ║
+║                  Apache PDFBox                         ║
+╚════════════════════════════════════════════════════════╝
+                           │
+                           ▼
+╔════════════════════════════════════════════════════════╗
+║                    Text Chunking                       ║
+║                    ─────────────                       ║
+║              Sliding Window + Overlap                  ║
+╚════════════════════════════════════════════════════════╝
+                           │
+                           ▼
+╔════════════════════════════════════════════════════════╗
+║                 Embedding Generation                   ║
+║                 ─────────────────                      ║
+║             Ollama | mxbai-embed-large                 ║
+╚════════════════════════════════════════════════════════╝
+                           │
+                           ▼
+╔════════════════════════════════════════════════════════╗
+║                   MapReduce Pipeline                   ║
+║                   ─────────────────                    ║
+║               Distributed Chunk Processing             ║
+╚════════════════════════════════════════════════════════╝
+                           │
+                           ▼
+           ┌───────────────┬───────────────┬
+           ▼               ▼               ▼
+     ╔════════╗       ╔════════╗       ╔════════╗
+     ║ Mapper ║       ║ Mapper ║  ...  ║ Mapper ║
+     ║   #1   ║       ║   #2   ║       ║   #N   ║
+     ╚════════╝       ╚════════╝       ╚════════╝
+           └───────────────┬───────────────┘
+                           ▼
+                   ╔══════════════════════╗
+                   ║   Shuffle & Sort     ║
+                   ╚══════════════════════╝
+                           │
+                           ▼
+           ┌───────────────┬───────────────┬
+           ▼               ▼               ▼
+     ╔════════╗       ╔════════╗       ╔════════╗
+     ║Reducer ║       ║Reducer ║  ...  ║Reducer ║
+     ║  #1    ║       ║  #2    ║       ║  #N    ║
+     ╚════════╝       ╚════════╝       ╚════════╝
+           └───────────────┬───────────────┘
+                           ▼
+╔════════════════════════════════════════════════════════╗
+║             Lucene HNSW Vector Index                   ║
+║               ────────────────────                     ║
+║             Distributed Search Shards                  ║
+╚════════════════════════════════════════════════════════╝
 
-    %% Main Flow
-    A[<i class='fa fa-book'></i> MSRCorpus<br><b>(Input Data)</b><br><small>608 Academic PDFs</small>]:::input
-    A -->|Raw PDFs| B(<b>PDF Text Extraction</b><br><small>Using Apache PDFBox</small>):::process
-    B -->|Clean Text| C(<b>Text Chunking</b><br><small>Sliding Window: 1800 chars</small><br><small>Overlap: 250 chars</small>):::process
-    C -->|Text Chunks| D(<b>Embedding Generation</b><br><small>Ollama: mxbai-embed-large</small><br><small>1024 Dimensions per Chunk</small>):::process
-
-    %% MapReduce Pipeline
-    D -->|Embeddings & Metadata| E(<b>MapReduce Pipeline</b>):::component
-
-    subgraph MapReduce Execution [Distributed Processing]
-        direction LR
-        E_start(Start Map)
-        E_start --> M1(<b>Mapper 1</b><br><small>Process Chunks</small>):::mapreduce_sub
-        M1 --> M2(<b>Mapper 2</b><br><small>Process Chunks</small>):::mapreduce_sub
-        M2 --> Mn(<b>Mapper N</b><br><small>Process Chunks</small>):::mapreduce_sub
-        
-        M1 & M2 & Mn --> Shuffle(<b>Shuffle & Sort</b><br><small>Grouped by Output Shard</small>):::stage
-        
-        Shuffle --> R0(<b>Reducer 0</b><br><small>Builds Index Partition</small>):::mapreduce_sub
-        Shuffle --> R1(<b>Reducer 1</b><br><small>Builds Index Partition</small>):::mapreduce_sub
-        Shuffle --> Rn(<b>Reducer N</b><br><small>Builds Index Partition</small>):::mapreduce_sub
-        
-        R0 & R1 & Rn --> E_end(End Reduce)
-    end
-    E_end --> F(<b>Lucene HNSW Vector Index</b><br><small>8 Shards for Distributed Search</small>):::output
-
-    %% Data Flow Labels
-    style A fill:#DCEDC8,stroke:#8BC34A,stroke-width:2px,color:#263238,font-weight:bold
-    style F fill:#DCEDC8,stroke:#8BC34A,stroke-width:2px,color:#263238,font-weight:bold
 ```
 
 ### Project Structure
@@ -87,80 +110,6 @@ src
 ### Create a JAR file:
 ``` sbt clean assembly 
 ```
-
----
-
-```mermaid
-graph TD
-    %% Define Styles
-    classDef input output fill:#DCEDC8,stroke:#8BC34A,stroke-width:2px,color:#263238,font-weight:bold;
-    classDef main_process fill:#BBDEFB,stroke:#42A5F5,stroke-width:3px,color:#263238,font-weight:bold;
-    classDef mapreduce_stage fill:#FFFDE7,stroke:#FFD54F,color:#263238;
-    classDef action fill:#F5F5F5,stroke:#9E9E9E,color:#263238;
-    classDef dataflow stroke:#607D8B,stroke-width:1.5px,fill:none;
-
-    %% 1. Input Layer
-    subgraph Input_Layer [📂 Input Layer (Amazon S3)]
-        A[<b>MSR Corpus PDFs</b><br><small>e.g., 1083142.pdf, 1083143.pdf</small>]:::input
-    end
-
-    A -->|Raw PDF Bytes| B(<b>HADOOP MAPREDUCE</b><br><small>AWS EMR Cluster</small>):::main_process
-
-    %% 2. MapReduce Pipeline
-    subgraph B
-        direction LR
-        
-        subgraph Map_Phase [Map Phase: Distributed Data Preparation]
-            M_start(Start Map)
-            
-            M1[<b>Mapper Instance 1</b>]:::mapreduce_stage
-            M2[<b>Mapper Instance 2</b>]:::mapreduce_stage
-            MN[<b>Mapper Instance N</b>]:::mapreduce_stage
-
-            M_start --> M1 & M2 & MN
-
-            M1_a(<b>Action: PDF Extraction</b><br><small>Apache PDFBox</small>):::action
-            M1_b(<b>Action: Text Chunking</b><br><small>1800-char Window, 250-char Overlap</small>):::action
-            M1_c(<b>Action: Embedding Generation</b><br><small>Ollama: mxbai-embed-large</small>):::action
-            M1_d(<b>Action: Hash Partitioning</b><br><small>Key: Shard ID (Hash)</small>):::action
-            
-            M1 --> M1_a --> M1_b --> M1_c --> M1_d
-            
-            M2 --> M1_a --> M1_b --> M1_c --> M1_d
-            MN --> M1_a --> M1_b --> M1_c --> M1_d
-        end
-        
-        M_end[(Intermediate Output: Key=ShardID, Value=Embedding)]
-        
-        M1_d -->|Key: Shard ID| Shuffle(<b>Shuffle & Sort</b><br><small>Groups all Embeddings by Shard ID</small>):::stage
-
-        subgraph Reduce_Phase [Reduce Phase: Vector Index Building]
-            R0(<b>Reducer 0</b><br><small>Builds Lucene Index Shard 0</small>):::mapreduce_sub
-            R1(<b>Reducer 1</b><br><small>Builds Lucene Index Shard 1</small>):::mapreduce_sub
-            RN(<b>Reducer N</b><br><small>Builds Lucene Index Shard N</small>):::mapreduce_sub
-            
-            Shuffle --> R0 & R1 & RN
-        end
-    end
-
-    R_end[(Reducer Output: Vector Index Shard Files)]
-    
-    R0 & R1 & RN --> R_end
-
-    %% 3. Output Layer
-    R_end -->|Shard Files| C[<b>OUTPUT LAYER</b><br><small>Amazon S3 for Distributed Storage</small>]:::input
-
-    subgraph C
-        C0[part-r-00000<br>(Shard 0)]
-        C1[part-r-00001<br>(Shard 1)]
-        CN[...<br>(Shard N)]
-        C0 & C1 & CN
-    end
-    
-    style B fill:#BBDEFB,stroke:#42A5F5,stroke-width:3px
-    style C fill:#DCEDC8,stroke:#8BC34A,stroke-width:2px,color:#263238,font-weight:bold
-```
-
 
 ## AWS SETUP (One-time)
 
