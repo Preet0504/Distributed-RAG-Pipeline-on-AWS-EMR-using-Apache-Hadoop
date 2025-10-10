@@ -6,8 +6,7 @@ import java.text.Normalizer
 import scala.jdk.CollectionConverters.*
 import scala.collection.mutable
 import java.io.PrintWriter
-import io.uic.msr.AppConfig._
-import io.uic.msr.chat.OllamaClient
+
 import io.uic.msr.embed.{Embeddings, LocalHFClient}
 
 private object Yaml {
@@ -66,26 +65,24 @@ object TokenStatsApp {
     val freqs  = rows.map(_.freq).toVector
 
     // 3) Embed tokens (normalized => dot == cosine). Batching optional knobs.
-//    val batchSize = sys.env.get("HF_EMBED_BATCH").flatMap(_.toIntOption).getOrElse(256)
-//    val batchSize = Ollama.batchSize
-//    val embedder: Embeddings = new LocalHFClient(
-//      baseUrl     = sys.env.getOrElse("HF_EMBED_HOST","http://127.0.0.1:8089"),
-//      defaultDims = Some(768),
-//      normalize   = true
-//    )
-//    def batchedEmbed(all: Vector[String], batch: Int)(f: Vector[String] => Vector[Array[Float]]): Vector[Array[Float]] = {
-//      val out = scala.collection.mutable.ArrayBuffer[Array[Float]]()
-//      var i = 0
-//      while (i < all.length) {
-//        val j = math.min(i + batch, all.length)
-//        out ++= f(all.slice(i, j))
-//        i = j
-//      }
-//      out.toVector
-//    }
-//    val vecs = batchedEmbed(tokens, batchSize)(OllamaClient.generateEmbeddingsBatch)
-//    embedder match { case c: LocalHFClient => c.close(); case _ => () }
-    val vecs = OllamaClient.generateEmbeddingsBatch(tokens).flatten.toVector
+    val batchSize = sys.env.get("HF_EMBED_BATCH").flatMap(_.toIntOption).getOrElse(256)
+    val embedder: Embeddings = new LocalHFClient(
+      baseUrl     = sys.env.getOrElse("HF_EMBED_HOST","http://127.0.0.1:8089"),
+      defaultDims = Some(768),
+      normalize   = true
+    )
+    def batchedEmbed(all: Vector[String], batch: Int)(f: Vector[String] => Vector[Array[Float]]): Vector[Array[Float]] = {
+      val out = scala.collection.mutable.ArrayBuffer[Array[Float]]()
+      var i = 0
+      while (i < all.length) {
+        val j = math.min(i + batch, all.length)
+        out ++= f(all.slice(i, j))
+        i = j
+      }
+      out.toVector
+    }
+    val vecs = batchedEmbed(tokens, batchSize)(embedder.embed)
+    embedder match { case c: LocalHFClient => c.close(); case _ => () }
 
     // 4) token_neighbors.csv (k-nearest; still useful for inspection)
     val nnCsv = outDir.resolve("token_neighbors.csv")

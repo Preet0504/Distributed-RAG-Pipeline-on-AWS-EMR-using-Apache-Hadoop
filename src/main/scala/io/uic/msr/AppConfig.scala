@@ -25,16 +25,6 @@ object AppConfig {
     val overlap: Int   = chunkConfig.getInt("overlap")
   }
 
-  object Ollama {
-    private val ollamaConfig: Config = appConfig.getConfig("ollama")
-
-    val host: String = ollamaConfig.getString("host")
-    val embeddingModel: String = ollamaConfig.getString("embedding-model")
-    val chatModel: String = ollamaConfig.getString("chat-model")
-    val batchSize: Int = ollamaConfig.getInt("batch-size")
-    val timeout: Int = ollamaConfig.getInt("timeout-seconds")
-  }
-
   // --- Embedding Settings ---
   object Embed {
     private val embedConfig: Config = appConfig.getConfig("embed")

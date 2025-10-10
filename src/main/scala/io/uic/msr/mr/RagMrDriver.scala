@@ -22,32 +22,31 @@ object RagMrDriver {
     val inputHdfs  = new Path(MR.hdfsInput) // e.g. hdfs://localhost:9000/user/lenovo/input/paths-utf8.txt
     val outputHdfs = new Path(MR.hdfsOutput) // e.g. hdfs://localhost:9000/user/lenovo/mr_out
     val numRed     = MR.reducers
-//    System.setProperty("HADOOP_HOME", "C:\\hadoop")
-//    System.setProperty("HADOOP_CONF_DIR", "C:\\hadoop\\etc\\hadoop")
-//    System.setProperty("mapreduce.framework.name", "local")
-//    System.setProperty("mapred.job.tracker", "local")
-//    System.setProperty("mapreduce.jobtracker.address", "local")
-//    System.setProperty("fs.defaultFS", "hdfs://localhost:9000")
-//    System.setProperty("hadoop.security.authentication", "simple")
-//    System.setProperty("HADOOP_USER_NAME", sys.props.getOrElse("user.name", "lenovo"))
+    System.setProperty("HADOOP_HOME", "C:\\hadoop")
+    System.setProperty("HADOOP_CONF_DIR", "C:\\hadoop\\etc\\hadoop")
+    System.setProperty("mapreduce.framework.name", "local")
+    System.setProperty("mapred.job.tracker", "local")
+    System.setProperty("mapreduce.jobtracker.address", "local")
+    System.setProperty("fs.defaultFS", "hdfs://localhost:9000")
+    System.setProperty("hadoop.security.authentication", "simple")
+    System.setProperty("HADOOP_USER_NAME", sys.props.getOrElse("user.name", "lenovo"))
 
     val conf = new org.apache.hadoop.conf.Configuration()
     // load core-site.xml from HADOOP_CONF_DIR
-//    conf.set("mapred.job.tracker", "local")
-//    conf.set("mapreduce.jobtracker.address", "local")
-//    conf.set("fs.defaultFS", "hdfs://localhost:9000")
-//    conf.set("mapreduce.framework.name", "local")// LocalJobRunner (not YARN)
-    conf.set("fs.s3a.bucket.kaizen-corpus-bucket.endpoint.region", "us-east-1")
+    conf.set("mapred.job.tracker", "local")
+    conf.set("mapreduce.jobtracker.address", "local")
+    conf.set("fs.defaultFS", "hdfs://localhost:9000")
+    conf.set("mapreduce.framework.name", "local")// LocalJobRunner (not YARN)
     conf.setBoolean("io.native.lib.available", false)
-//    conf.unset("yarn.resourcemanager.address")
-//    conf.unset("yarn.resourcemanager.hostname")
-//    conf.unset("yarn.timeline-service.enabled")
+    conf.unset("yarn.resourcemanager.address")
+    conf.unset("yarn.resourcemanager.hostname")
+    conf.unset("yarn.timeline-service.enabled")
                  // don’t force classic JT
     UserGroupInformation.setConfiguration(conf)
-//    println(s"[DBG] fs.defaultFS        = ${conf.getTrimmed("fs.defaultFS")}")
-//    println(s"[DBG] mapreduce.framework = ${conf.getTrimmed("mapreduce.framework.name")}")
-//    println(s"[DBG] HADOOP_HOME         = ${sys.env.get("HADOOP_HOME")}")
-//    println(s"[DBG] HADOOP_CONF_DIR     = ${sys.env.get("HADOOP_CONF_DIR")}")
+    println(s"[DBG] fs.defaultFS        = ${conf.getTrimmed("fs.defaultFS")}")
+    println(s"[DBG] mapreduce.framework = ${conf.getTrimmed("mapreduce.framework.name")}")
+    println(s"[DBG] HADOOP_HOME         = ${sys.env.get("HADOOP_HOME")}")
+    println(s"[DBG] HADOOP_CONF_DIR     = ${sys.env.get("HADOOP_CONF_DIR")}")
 
     val job = Job.getInstance(conf, "RAG-Embed-Index")
     job.setJarByClass(classOf[RagMapper])
@@ -64,16 +63,15 @@ object RagMrDriver {
     job.setOutputValueClass(classOf[Text])
     job.setOutputFormatClass(classOf[TextOutputFormat[Text, Text]])
     FileOutputFormat.setOutputPath(job, outputHdfs)
-
-    job.setNumReduceTasks(MR.reducers) // LocalJobRunner supports 0 or 1
     MultipleOutputs.addNamedOutput(
       job,
       "vocab", // name used in mapper
       classOf[TextOutputFormat[Text, Text]], // output format
       classOf[Text], classOf[Text] // K/V classes
     )
+    job.setNumReduceTasks(1) // LocalJobRunner supports 0 or 1
+
     val ok = job.waitForCompletion(true)
 //    sys.exit(if (ok) 0 else 1)
-    if (!ok) throw new IllegalStateException("RagMrDriver: MR job failed")
   }
 }

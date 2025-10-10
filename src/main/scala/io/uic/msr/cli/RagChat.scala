@@ -16,7 +16,7 @@ import org.apache.lucene.search.ScoreDoc
 
 object RagChat {
 
-  private def makeContext(hits: Vector[(Float, String, Int, String)], maxChars: Int): String = {
+  def makeContext(hits: Vector[(Float, String, Int, String)], maxChars: Int): String = {
     // simple packing with truncation
     val sb = new StringBuilder
     hits.foreach { case (score, docId, chunkId, text) => // Correctly unpacks the tuple
