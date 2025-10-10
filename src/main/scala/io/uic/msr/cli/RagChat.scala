@@ -2,10 +2,11 @@ package io.uic.msr.cli
 
 import java.nio.file.{Path, Paths}
 import scala.jdk.CollectionConverters.*
-
+import io.uic.msr.AppConfig._
 import io.uic.msr.embed.*              // Embeddings, LocalHFClient
 import io.uic.msr.chat.OllamaChatClient
-
+import io.uic.msr.lucene.LuceneUtil
+import io.uic.msr.embed.LocalHFClient
 import org.apache.lucene.index.DirectoryReader
 import org.apache.lucene.store.FSDirectory
 import org.apache.lucene.search.IndexSearcher
@@ -15,32 +16,12 @@ import org.apache.lucene.search.ScoreDoc
 
 object RagChat {
 
-  private final case class Hit(docId: String, chunkId: Int, score: Float, text: String)
-
-  private def searchTopK(indexDir: Path, queryVec: Array[Float], k: Int, vecField: String): Vector[Hit] = {
-    val dir   = FSDirectory.open(indexDir)
-    val r     = DirectoryReader.open(dir)
-    val s     = new IndexSearcher(r)
-    val q     = new KnnFloatVectorQuery(vecField, queryVec, k)
-    val top   = s.search(q, k)
-    val hits  = top.scoreDocs.toVector.map { sd =>
-      val doc: Document = s.doc(sd.doc)
-      val docId   = doc.get("doc_id")
-      val chunkId = Option(doc.get("chunk_id")).flatMap(s => s.toIntOption).getOrElse(0)
-      val text    = doc.get("text")
-      Hit(docId, chunkId, sd.score, text)
-    }
-    r.close()
-    dir.close()
-    hits
-  }
-
-  private def makeContext(hits: Vector[Hit], maxChars: Int): String = {
+  private def makeContext(hits: Vector[(Float, String, Int, String)], maxChars: Int): String = {
     // simple packing with truncation
     val sb = new StringBuilder
-    hits.foreach { h =>
-      val t = if (h.text.length > 1200) h.text.take(1200) + " …" else h.text
-      sb.append(s"--- doc=${h.docId} chunk=${h.chunkId} score=${"%.4f".format(h.score)} ---\n")
+    hits.foreach { case (score, docId, chunkId, text) => // Correctly unpacks the tuple
+      val t = if (text.length > 1200) text.take(1200) + " …" else text
+      sb.append(s"--- doc=${docId} chunk=${chunkId} score=${"%.4f".format(score)} ---\n")
       sb.append(t).append("\n\n")
     }
     val ctx = sb.result()
@@ -52,18 +33,14 @@ object RagChat {
       System.err.println("Usage: RagChat <indexDir> <topK> <question...>")
       System.exit(1)
     }
-    val indexDir  = Paths.get(args(0))
-    val topK      = args(1).toIntOption.getOrElse(5)
-    val question  = args.drop(2).mkString(" ").trim
-    val vecField  = sys.env.getOrElse("LUCENE_VEC_FIELD", "vec")
+    val indexDir  = Lucene.indexDir
+    val topK      = Lucene.k
+    val question  = Lucene.question.mkString(" ").trim
+    val vecField  = Lucene.fieldVec
     val chatModel = sys.env.getOrElse("CHAT_MODEL", "llama3.1:8b")
 
     // same embedder you used when building index (HF local)
-    val embedder: Embeddings = new LocalHFClient(
-      baseUrl     = sys.env.getOrElse("HF_EMBED_HOST", "http://127.0.0.1:8089"),
-      defaultDims = Some(768),
-      normalize   = true
-    )
+    val embedder: Embeddings = new LocalHFClient()
     val chat = new OllamaChatClient()
 
     try {
@@ -74,7 +51,7 @@ object RagChat {
       }
 
       // 2) search Lucene HNSW
-      val hits = searchTopK(indexDir, qVec, topK, vecField)
+      val hits = LuceneUtil.knnTopK(indexDir, qVec, topK)
       if (hits.isEmpty) {
         println("[RagChat] no hits in index. Did you run BuildLucene and commit?")
         System.exit(2)
@@ -106,8 +83,8 @@ object RagChat {
       println(answer.trim)
       println("==================")
       println("Top-k sources:")
-      hits.zipWithIndex.foreach { case (h, i) =>
-        println(f"  #${i+1}%d  score=${h.score}%.4f  ${h.docId}#${h.chunkId}")
+      hits.zipWithIndex.foreach { case ((score, docId, chunkId, _), i) =>
+        println(f"  #${i+1}%d  score=${score}%.4f  ${docId}#${chunkId}")
       }
 
     } finally {

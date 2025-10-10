@@ -1,34 +1,28 @@
 package io.uic.msr.chunk
 
-object Chunker {
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.text.PDFTextStripper
+import java.io.ByteArrayInputStream
+import java.nio.file.{Files, Path}
+import io.uic.msr.AppConfig.Chunk
 
-  /** Collapse whitespace & trim. */
-  def normalize(s: String): String =
-    s.replaceAll("\\s+", " ").trim
+object Pdfs:
+  def readText(p: Path): String =
+    val bytes = Files.readAllBytes(p)
+    val doc   = PDDocument.load(new ByteArrayInputStream(bytes))
+    try PDFTextStripper().getText(doc) finally doc.close()
 
-  /** STRICT sliding-window chunker (deterministic stride).
-   *
-   * Guarantees:
-   *  - exact overlap of O chars between consecutive chunks
-   *  - stride = window - overlap (>= 1)
-   *  - last chunk may be shorter than window
-   *
-   * Do NOT snap to sentence boundaries here; that breaks the unit tests' exact-overlap check.
-   * If you want a sentence-aware variant later, make a separate method.
-   */
-  def split(s: String, window: Int, overlap: Int): Vector[String] = {
-    val clean  = normalize(s)
-    if (clean.isEmpty || window <= 0) return Vector.empty
-    val stride = math.max(1, window - overlap)
-    val n      = clean.length
-
-    // Start indices: 0, stride, 2*stride, ...
-    val starts =
-      LazyList.iterate(0)(_ + stride).takeWhile(_ < n)
-
-    starts.map { start =>
-      val end = math.min(start + window, n)
-      clean.substring(start, end)
-    }.toVector
-  }
-}
+object Chunker:
+  def normalize(s: String): String = s.replaceAll("\\s+"," ").trim
+  def split(s: String, window: Int = Chunk.window, overlap: Int = Chunk.overlap): Vector[String] =
+    val clean = normalize(s)
+    val out   = Vector.newBuilder[String]
+    var i = 0
+    while i < clean.length do
+      val end   = (i + window).min(clean.length)
+      val slice = clean.substring(i, end)
+      val cut   = slice.lastIndexWhere(ch => ch == '.' || ch == '\n')
+      val piece = if cut >= (window * 0.6).toInt then slice.substring(0, cut + 1) else slice
+      out += piece
+      i += (piece.length - overlap).max(1)
+    out.result()

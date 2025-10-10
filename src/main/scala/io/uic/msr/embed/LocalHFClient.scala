@@ -4,7 +4,7 @@ import sttp.client3.*
 import sttp.client3.circe.*
 import io.circe.*, io.circe.generic.semiauto.*
 import scala.concurrent.duration.*                 // <-- add this
-
+import io.uic.msr.AppConfig.Embed
 // small trait so any embed client fits
 trait Embeddings { def embed(texts: Vector[String]): Vector[Array[Float]] }
 
@@ -26,9 +26,9 @@ object HFJson {
 
 /** Calls the local FastAPI HF server you ran on http://127.0.0.1:8089/embed */
 final class LocalHFClient(
-                           baseUrl: String = sys.env.getOrElse("HF_EMBED_HOST", "http://127.0.0.1:8089"),
-                           defaultDims: Option[Int] = Some(768),
-                           normalize: Boolean = true
+                           baseUrl: String = Embed.hfBaseUrl,
+                           defaultDims: Option[Int] = Some(Embed.dims),
+                           normalize: Boolean = Embed.normalize
                          ) extends Embeddings {
   import HFJson.given
 

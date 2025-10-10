@@ -1,0 +1,48 @@
+[
+  {
+    "Classification": "hadoop-env",
+    "Properties": {},
+    "Configurations": [
+      {
+        "Classification": "export",
+        "Properties": {
+          "JAVA_HOME": "/usr/lib/jvm/java-11-amazon-corretto.x86_64",
+          "PATH": "/usr/lib/jvm/java-11-amazon-corretto.x86_64/bin:$PATH",
+          "OLLAMA_HOST": "http://172.31.26.176:11434"
+        }
+      }
+    ]
+  },
+  {
+    "Classification": "yarn-env",
+    "Properties": {},
+    "Configurations": [
+      {
+        "Classification": "export",
+        "Properties": {
+          "OLLAMA_HOST": "http://172.31.26.176:11434"
+        }
+      }
+    ]
+  },
+  {
+    "Classification": "mapred-env",
+    "Properties": {},
+    "Configurations": [
+      {
+        "Classification": "export",
+        "Properties": {
+          "OLLAMA_HOST": "http://172.31.26.176:11434"
+        }
+      }
+    ]
+  },
+  {
+    "Classification": "mapred-site",
+    "Properties": {
+      "yarn.app.mapreduce.am.env": "HF_EMBED_HOST=http://127.0.0.1:8089",
+      "mapreduce.map.env": "OLLAMA_HOST=http://172.31.26.176:11434",
+      "mapreduce.reduce.env": "OLLAMA_HOST=http://172.31.26.176:11434"
+    }
+  }
+]
