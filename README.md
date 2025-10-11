@@ -123,7 +123,7 @@ aws s3 cp target/scala-3.5.1/Preet_Homework_1-0.1.0-assembly.jar s3://$BUCKET_NA
 
 ### Create EMR Cluster
 ```bash
-aws emr create-cluster   --name "Preet-Homework-1"   --release-label emr-6.15.0   --applications Name=Hadoop   --service-role EMR_DefaultRole   --ec2-attributes InstanceProfile=EMR_EC2_DefaultRole,KeyName=kaizen   --instance-groups     InstanceGroupType=MASTER,InstanceType=m5.4xlarge,InstanceCount=1     InstanceGroupType=CORE,InstanceType=m5.4xlarge,InstanceCount=2   --configurations file://configs-java11.json   --log-uri "s3://$BUCKET_NAME/logs/"   --enable-debugging   --region us-east-1
+aws emr create-cluster   --name "Preet-Homework-1"   --release-label emr-6.15.0   --applications Name=Hadoop   --service-role EMR_DefaultRole   --ec2-attributes InstanceProfile=EMR_EC2_DefaultRole,KeyName=kaizen   --instance-groups     InstanceGroupType=MASTER,InstanceType=m5.2xlarge,InstanceCount=1     InstanceGroupType=CORE,InstanceType=m5.2xlarge,InstanceCount=2   --configurations file://configs-java11.json   --log-uri "s3://$BUCKET_NAME/logs/"   --enable-debugging   --region us-east-1
 ```
 
 ---
@@ -180,6 +180,18 @@ $STEP_ID = $obj.StepIds[0]
 Write-Host "✓ Job submitted! Step ID: $STEP_ID"
 Write-Host "`nMonitor with:"
 Write-Host "while (`$true) { aws emr describe-step --cluster-id $CLUSTER_ID --step-id $STEP_ID --query 'Step.Status.State' --output text; Start-Sleep -Seconds 15 }"
+
+while ($true) {
+
+    $status = aws emr describe-step --cluster-id $CLUSTER_ID --step-id $STEP_ID --query 'Step.Status.State' --output text
+
+    Write-Host "$(Get-Date -Format 'HH:mm:ss') - $status"
+
+    if ($status -match "COMPLETED|FAILED") { break }
+
+    Start-Sleep -Seconds 15
+
+}
 ```
 
 ---
