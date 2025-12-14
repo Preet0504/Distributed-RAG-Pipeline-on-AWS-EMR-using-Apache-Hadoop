@@ -1,4 +1,4 @@
-# 🧠 CS441 Homework 1 — Distributed RAG Pipeline
+# 🧠 Distributed RAG Pipeline using Apache Hadoop
 
 **Author:** Preet Patel  
 **Email:** ppate576@uic.edu  
@@ -7,8 +7,12 @@
 **Semester:** Fall 2025  
 **University:** University of Illinois at Chicago  
 
-**GitHub:** [Preet0504/Preet_Homework_1](https://github.com/Preet0504/Preet_Homework_1)  
+**GitHub:** [Preet0504/Distributed RAG Pipeline using Apache Hadoop](https://github.com/Preet0504/Distributed-RAG-Pipeline-on-AWS-EMR-using-Apache-Hadoop)  
 **Demo Video:** [Google Drive Folder](https://drive.google.com/drive/folders/1AAI1Mgv9biY2D5rULFKVEWxGKc--5muM?usp=sharing)
+
+**Part 2:** [Preet0504/Distributed Document Embedding Pipeline on AWS EMR using Apache Spark](https://github.com/Preet0504/Distributed-Document-Embedding-Pipeline-on-AWS-EMR-using-Apache-Spark)
+
+**Part 3:** [Preet0504/GraphRAG: A Distributed Knowledge Graph Pipeline Using Apache Flink, Neo4j, LLMs](https://github.com/Preet0504/GraphRAG-A-Distributed-Knowledge-Graph-Pipeline-Using-Apache-Flink-Neo4j-LLMs)
 
 ---
 
