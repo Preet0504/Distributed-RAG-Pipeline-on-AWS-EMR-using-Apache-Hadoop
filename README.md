@@ -1,8 +1,6 @@
 # 🧠 Distributed RAG Pipeline using Apache Hadoop
 
 **Author:** Preet Patel  
-**Email:** ppate576@uic.edu  
-**UIN:** 652965824  
 **Course:** CS441 — *Engineering Distributed Objects for Cloud Computing*  
 **Semester:** Fall 2025  
 **University:** University of Illinois at Chicago  
